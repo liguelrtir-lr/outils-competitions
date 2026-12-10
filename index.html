@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Outils compétition SIUS / ISIS WEB — v2.0 — 10/12/2026 — accès par compte (Firebase Authentication).
+<!-- Outils compétition SIUS / ISIS WEB — v2.1 — 10/12/2026 — accès par compte (Firebase Authentication).
      Les outils ne sont plus dans ce dépôt : ils sont chargés depuis la base Firebase, lisible uniquement par un compte connecté.
      © 2026 Gérard GARCIA — Tous droits réservés. -->
 <html lang="fr">
@@ -17,10 +17,11 @@
   *{box-sizing:border-box}
   html,body{height:100%}
   body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--fond);color:var(--texte);font-size:15px}
-  header{background:var(--bleu);color:#fff;padding:22px 28px;display:flex;align-items:center;gap:18px}
-  header img{height:58px;background:#fff;border-radius:10px;padding:4px}
-  header h1{margin:0;font-size:22px;font-weight:650}
-  header p{margin:5px 0 0;opacity:.8;font-size:14px}
+  header{background:linear-gradient(135deg,#F7C548 0%,#EFA92A 100%);color:var(--bleu);padding:34px 40px;display:flex;align-items:center;gap:28px;border-bottom:5px solid var(--bleu);box-shadow:0 4px 18px rgba(31,56,100,.18)}
+  header img{height:112px;width:112px;border-radius:24px;box-shadow:0 6px 18px rgba(31,56,100,.35)}
+  header h1{margin:0;font-size:30px;font-weight:750;color:var(--bleu);letter-spacing:-.01em}
+  header p{margin:8px 0 0;color:#3A2A05;font-size:15.5px}
+  header .signature{margin-top:10px;display:inline-block;font-size:12.5px;font-weight:700;color:#fff;background:var(--bleu);border-radius:20px;padding:5px 13px}
   main{max-width:980px;margin:0 auto;padding:28px 20px 60px}
   .cache{display:none !important}
 
@@ -46,7 +47,7 @@
   .etape{background:#EEF3FB;color:var(--bleu);border-radius:20px;padding:6px 12px;font-weight:600}
   .fleche{color:var(--bleu2);font-weight:700}
   .outils{display:grid;grid-template-columns:1fr 1fr;gap:18px}
-  @media(max-width:760px){.outils{grid-template-columns:1fr} header{flex-direction:column;text-align:center}}
+  @media(max-width:760px){.outils{grid-template-columns:1fr} header{flex-direction:column;text-align:center;padding:26px 20px} header img{height:88px;width:88px}}
   .outil{background:var(--carte);border:1px solid var(--bord);border-radius:14px;padding:22px;display:flex;flex-direction:column;gap:10px}
   .outil .tag{align-self:flex-start;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:4px 10px;border-radius:20px}
   .aller .tag{background:#EEF3FB;color:var(--bleu)}
@@ -76,6 +77,7 @@
   <div>
     <h1>Outils compétition — SIUS / ISIS WEB</h1>
     <p>Conversion des listes de départ et des résultats entre ISIS WEB (FFTir) et les cibles électroniques SIUS</p>
+    <span class="signature">Développé par Gérard GARCIA</span>
   </div>
 </header>
 
@@ -138,16 +140,12 @@
     </div>
 
     <div class="horsligne">
-      <h3>📴 Versions hors ligne (sans internet)</h3>
-      Si le PC du stand n'a pas de connexion, télécharge ces versions à l'avance et garde-les sur le PC ou une clé USB : elles fonctionnent à l'identique, en double-cliquant dessus. Chaque copie porte le nom du compte qui l'a téléchargée et reste réservée à ton club.
-      <div class="actions">
-        <button class="secondaire" data-telecharger="convertisseur">⬇ Convertisseur (hors ligne)</button>
-        <button class="secondaire" data-telecharger="sius">⬇ SIUS vers ISIS WEB (hors ligne)</button>
-      </div>
+      <h3>📴 Stand sans internet ?</h3>
+      Ouvre l'outil ici tant que tu as une connexion (au club, à la maison, en partage de connexion du téléphone) et <b>laisse l'onglet ouvert</b> : il continue de fonctionner sans internet tant que la page n'est pas fermée ni rechargée.
     </div>
   </section>
 
-  <div class="pied">Outils compétition v2.0 — 10/12/2026 · © 2026 Gérard GARCIA — Tous droits réservés · Reproduction et réutilisation interdites sans autorisation</div>
+  <div class="pied">Outils compétition v2.1 — 10/12/2026 · © 2026 Gérard GARCIA — Tous droits réservés · Reproduction et réutilisation interdites sans autorisation</div>
 </main>
 
 <!-- ===== Outil ouvert ===== -->
@@ -246,24 +244,6 @@
   }
   $('btnRetour').addEventListener('click', fermerOutil);
 
-  // Télécharger la version hors ligne, marquée au nom du compte
-  document.querySelectorAll('[data-telecharger]').forEach(b => b.addEventListener('click', async () => {
-    b.disabled = true;
-    try {
-      const o = await chargerOutil(b.dataset.telecharger);
-      const email = auth.currentUser ? auth.currentUser.email : '';
-      const date = new Date().toLocaleDateString('fr-FR');
-      const echap = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-      const mention = `<div style="text-align:center;color:#8A94A6;font:12px system-ui,sans-serif;padding:14px">Copie remise à ${echap(email)} le ${date} · usage réservé à ce club · © 2026 Gérard GARCIA — Tous droits réservés · Reproduction et diffusion interdites sans autorisation</div>`;
-      let html = o.html.replace(/<html/i, `<!-- Copie remise à ${echap(email)} le ${date} — © 2026 Gérard GARCIA -->\n<html`);
-      html = /<\/body>/i.test(html) ? html.replace(/<\/body>/i, mention + '\n</body>') : html + mention;
-      const url = URL.createObjectURL(new Blob([html], { type:'text/html;charset=utf-8' }));
-      const a = document.createElement('a'); a.href = url; a.download = o.fichier || (b.dataset.telecharger + '.html');
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 4000);
-    } catch(e){ erreurChargement(e); }
-    finally { b.disabled = false; }
-  }));
 })();
 </script>
 </body>
