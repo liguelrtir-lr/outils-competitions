@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<!-- Outils compétition SIUS / ISIS WEB — v2.0 — 10/12/2026 — accès par compte (Firebase Authentication).
+     Les outils ne sont plus dans ce dépôt : ils sont chargés depuis la base Firebase, lisible uniquement par un compte connecté.
+     © 2026 Gérard GARCIA — Tous droits réservés. -->
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Outils compétition — SIUS / ISIS WEB</title>
+<script src="config.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<style>
+  :root{ --bleu:#1F3864; --bleu2:#2E5597; --fond:#F4F6FA; --carte:#fff; --bord:#D9DFEA; --texte:#1B2330; --gris:#5E6B80; --vert:#1E7B4A; --rouge:#B42318; }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--fond);color:var(--texte);font-size:15px}
+  header{background:var(--bleu);color:#fff;padding:22px 28px;display:flex;align-items:center;gap:18px}
+  header img{height:58px;background:#fff;border-radius:10px;padding:4px}
+  header h1{margin:0;font-size:22px;font-weight:650}
+  header p{margin:5px 0 0;opacity:.8;font-size:14px}
+  main{max-width:980px;margin:0 auto;padding:28px 20px 60px}
+  .cache{display:none !important}
+
+  .connexion{max-width:400px;margin:40px auto;background:var(--carte);border:1px solid var(--bord);border-radius:14px;padding:28px;text-align:center;box-shadow:0 6px 24px rgba(31,56,100,.08)}
+  .connexion h2{margin:0 0 6px;color:var(--bleu);font-size:19px}
+  .connexion p{color:var(--gris);font-size:13.5px;margin:0 0 18px}
+  .connexion input{width:100%;font:inherit;padding:11px 12px;border:1px solid var(--bord);border-radius:8px;margin-bottom:12px}
+  .connexion input:focus{outline:2px solid var(--bleu2);border-color:transparent}
+  .lien{background:none;border:0;color:var(--bleu2);font:inherit;font-size:13px;cursor:pointer;text-decoration:underline;padding:6px;margin-top:6px}
+  .lien:hover{background:none}
+  .message{font-size:13.5px;min-height:18px;margin-top:8px}
+  .message.erreur{color:var(--rouge)} .message.ok{color:var(--vert)}
+  .demande{margin-top:18px;padding-top:14px;border-top:1px solid var(--bord);font-size:13px;color:var(--gris)}
+
+  button,.bouton{font:inherit;border:0;border-radius:8px;padding:11px 20px;cursor:pointer;font-weight:600;background:var(--bleu);color:#fff;text-decoration:none;display:inline-block}
+  button:hover,.bouton:hover{background:var(--bleu2)}
+  button:disabled{background:#9AA6BA;cursor:wait}
+  .secondaire{background:#fff;color:var(--bleu);border:1px solid var(--bord)}
+  .secondaire:hover{background:#EEF3FB}
+
+  .bienvenue{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px;color:var(--gris);font-size:13.5px}
+  .circuit{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;background:var(--carte);border:1px solid var(--bord);border-radius:12px;padding:14px;margin-bottom:22px;font-size:13.5px;color:var(--gris)}
+  .etape{background:#EEF3FB;color:var(--bleu);border-radius:20px;padding:6px 12px;font-weight:600}
+  .fleche{color:var(--bleu2);font-weight:700}
+  .outils{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  @media(max-width:760px){.outils{grid-template-columns:1fr} header{flex-direction:column;text-align:center}}
+  .outil{background:var(--carte);border:1px solid var(--bord);border-radius:14px;padding:22px;display:flex;flex-direction:column;gap:10px}
+  .outil .tag{align-self:flex-start;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:4px 10px;border-radius:20px}
+  .aller .tag{background:#EEF3FB;color:var(--bleu)}
+  .retour .tag{background:#E8F5EE;color:var(--vert)}
+  .outil h3{margin:0;font-size:18px;color:var(--bleu)}
+  .outil p{margin:0;color:var(--gris);font-size:14px;line-height:1.5}
+  .outil ul{margin:0;padding-left:18px;color:var(--gris);font-size:13.5px;line-height:1.55}
+  .outil .actions{margin-top:auto;padding-top:8px;display:flex;gap:10px;flex-wrap:wrap}
+  .retour button:not(.secondaire){background:var(--vert)} .retour button:not(.secondaire):hover{background:#17663D}
+  .horsligne{background:var(--carte);border:1px solid var(--bord);border-left:4px solid var(--bleu2);border-radius:12px;padding:16px 20px;margin-top:22px;font-size:14px;line-height:1.55}
+  .horsligne h3{margin:0 0 6px;font-size:15px;color:var(--bleu)}
+  .horsligne .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+  .pied{text-align:center;margin-top:28px;color:var(--gris);font-size:12px}
+
+  /* Outil ouvert */
+  #ecranOutil{position:fixed;inset:0;display:flex;flex-direction:column;background:#fff;z-index:50}
+  .barre{display:flex;align-items:center;gap:12px;padding:8px 14px;background:var(--bleu);color:#fff;font-size:14px}
+  .barre button{padding:6px 14px;font-size:13px;background:#fff;color:var(--bleu)}
+  .barre span{flex:1;font-weight:600}
+  #cadre{flex:1;border:0;width:100%}
+  .attente{text-align:center;color:var(--gris);padding:40px}
+</style>
+</head>
+<body>
+<header>
+  <img src="logo.png" alt="" onerror="this.remove()">
+  <div>
+    <h1>Outils compétition — SIUS / ISIS WEB</h1>
+    <p>Conversion des listes de départ et des résultats entre ISIS WEB (FFTir) et les cibles électroniques SIUS</p>
+  </div>
+</header>
+
+<main>
+  <div class="attente" id="ecranAttente">Chargement…</div>
+
+  <!-- ===== Connexion ===== -->
+  <section class="connexion cache" id="ecranConnexion">
+    <h2>🔒 Accès réservé</h2>
+    <p>Connecte-toi avec l'identifiant reçu pour ton club.</p>
+    <form id="formConnexion">
+      <input type="email" id="email" placeholder="Adresse e-mail" autocomplete="username" required>
+      <input type="password" id="motDePasse" placeholder="Mot de passe" autocomplete="current-password" required>
+      <button type="submit" id="btnEntrer" style="width:100%">Se connecter</button>
+    </form>
+    <button class="lien" id="btnOubli" type="button">Mot de passe oublié ?</button>
+    <div class="message" id="message"></div>
+    <div class="demande">Pas encore d'accès ? <span id="contactAcces"></span></div>
+  </section>
+
+  <!-- ===== Menu des outils ===== -->
+  <section class="cache" id="ecranMenu">
+    <div class="bienvenue">
+      <span>Connecté : <b id="qui"></b></span>
+      <button class="secondaire" id="btnDeconnexion">Se déconnecter</button>
+    </div>
+
+    <div class="circuit">
+      <span class="etape">ISIS WEB</span><span class="fleche">→</span>
+      <span class="etape">① Convertisseur</span><span class="fleche">→</span>
+      <span class="etape">SIUS (match)</span><span class="fleche">→</span>
+      <span class="etape">② SIUS vers ISIS WEB</span><span class="fleche">→</span>
+      <span class="etape">ISIS WEB</span>
+    </div>
+
+    <div class="outils">
+      <article class="outil aller">
+        <span class="tag">① Avant le match</span>
+        <h3>Convertisseur FFTir → SIUS</h3>
+        <p>Transforme l'export ISIS WEB de la compétition en listes de départ à charger dans SIUSData, une par série.</p>
+        <ul>
+          <li>Fichier : ISIS WEB → « Export &amp; impressions » → SIUS → « Télécharger »</li>
+          <li>Contrôle des postes et des dossards avant génération</li>
+          <li>CSV au format Windows pour le PC SIUS</li>
+        </ul>
+        <div class="actions"><button data-ouvrir="convertisseur">Ouvrir le convertisseur</button></div>
+      </article>
+
+      <article class="outil retour">
+        <span class="tag">② Après chaque série</span>
+        <h3>SIUS vers ISIS WEB</h3>
+        <p>Transforme les tirs enregistrés par SIUSData en fichier « saisie hors ligne » à réimporter dans ISIS WEB — fini la ressaisie.</p>
+        <ul>
+          <li>Fichiers : CSV de tirs SIUSData + saisie hors ligne ISIS WEB</li>
+          <li>Carabine au dixième (3x20 en entiers), pistolet en entiers</li>
+          <li>Alerte si les fichiers ne viennent pas de la même compétition</li>
+        </ul>
+        <div class="actions"><button data-ouvrir="sius">Ouvrir SIUS vers ISIS WEB</button></div>
+      </article>
+    </div>
+
+    <div class="horsligne">
+      <h3>📴 Versions hors ligne (sans internet)</h3>
+      Si le PC du stand n'a pas de connexion, télécharge ces versions à l'avance et garde-les sur le PC ou une clé USB : elles fonctionnent à l'identique, en double-cliquant dessus. Chaque copie porte le nom du compte qui l'a téléchargée et reste réservée à ton club.
+      <div class="actions">
+        <button class="secondaire" data-telecharger="convertisseur">⬇ Convertisseur (hors ligne)</button>
+        <button class="secondaire" data-telecharger="sius">⬇ SIUS vers ISIS WEB (hors ligne)</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="pied">Outils compétition v2.0 — 10/12/2026 · © 2026 Gérard GARCIA — Tous droits réservés · Reproduction et réutilisation interdites sans autorisation</div>
+</main>
+
+<!-- ===== Outil ouvert ===== -->
+<section id="ecranOutil" class="cache">
+  <div class="barre">
+    <button id="btnRetour">← Outils</button>
+    <span id="titreOutil"></span>
+  </div>
+  <iframe id="cadre" title="Outil"></iframe>
+</section>
+
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const ecrans = ['ecranAttente', 'ecranConnexion', 'ecranMenu'];
+  const montrer = id => ecrans.forEach(e => $(e).classList.toggle('cache', e !== id));
+  const message = (txt, ok) => { $('message').textContent = txt || ''; $('message').className = 'message ' + (ok ? 'ok' : 'erreur'); };
+
+  const cfg = window.OUTILS_CONFIG || {};
+  if (!cfg.firebase || !cfg.firebase.apiKey || /A_REMPLACER/.test(cfg.firebase.apiKey)){
+    $('ecranAttente').textContent = 'Configuration manquante : complète le fichier config.js avec les clés Firebase.';
+    return;
+  }
+  $('contactAcces').innerHTML = cfg.contact
+    ? `Écris à <a href="mailto:${cfg.contact}">${cfg.contact}</a>.` : 'Contacte l\'administrateur.';
+
+  firebase.initializeApp(cfg.firebase);
+  const auth = firebase.auth(), db = firebase.database();
+  const cache = {};   // outils déjà chargés pendant la session
+
+  const ERREURS = {
+    'auth/invalid-credential': 'E-mail ou mot de passe incorrect.',
+    'auth/wrong-password': 'E-mail ou mot de passe incorrect.',
+    'auth/user-not-found': 'E-mail ou mot de passe incorrect.',
+    'auth/invalid-email': 'Adresse e-mail non valide.',
+    'auth/user-disabled': 'Cet accès a été désactivé. Contacte l\'administrateur.',
+    'auth/too-many-requests': 'Trop d\'essais. Réessaie dans quelques minutes.',
+    'auth/network-request-failed': 'Pas de connexion internet.'
+  };
+  const texteErreur = e => ERREURS[e.code] || ('Erreur : ' + (e.message || e.code));
+
+  auth.onAuthStateChanged(u => {
+    if (u){ $('qui').textContent = u.email; montrer('ecranMenu'); }
+    else { fermerOutil(); montrer('ecranConnexion'); }
+  });
+
+  $('formConnexion').addEventListener('submit', async ev => {
+    ev.preventDefault();
+    message('');
+    $('btnEntrer').disabled = true;
+    try { await auth.signInWithEmailAndPassword($('email').value.trim(), $('motDePasse').value); $('motDePasse').value = ''; }
+    catch(e){ message(texteErreur(e)); }
+    finally { $('btnEntrer').disabled = false; }
+  });
+
+  $('btnOubli').addEventListener('click', async () => {
+    const email = $('email').value.trim();
+    if (!email){ message('Saisis d\'abord ton adresse e-mail, puis clique sur « Mot de passe oublié ? ».'); $('email').focus(); return; }
+    try { await auth.sendPasswordResetEmail(email); message('Si ce compte existe, un e-mail de réinitialisation vient d\'être envoyé.', true); }
+    catch(e){ message(texteErreur(e)); }
+  });
+
+  $('btnDeconnexion').addEventListener('click', () => auth.signOut());
+
+  async function chargerOutil(cle){
+    if (cache[cle]) return cache[cle];
+    const snap = await db.ref('outils/' + cle).get();
+    const v = snap.val();
+    if (!v || !v.html) throw new Error('outil introuvable dans la base');
+    return (cache[cle] = v);
+  }
+
+  function erreurChargement(e){
+    alert(/permission/i.test(e.message || e.code) ? 'Accès refusé : ton compte n\'est plus autorisé. Contacte l\'administrateur.'
+                                                   : 'Impossible de charger l\'outil : ' + (e.message || e));
+  }
+
+  // Ouvrir un outil dans la page
+  document.querySelectorAll('[data-ouvrir]').forEach(b => b.addEventListener('click', async () => {
+    b.disabled = true;
+    try {
+      const o = await chargerOutil(b.dataset.ouvrir);
+      $('titreOutil').textContent = o.titre || '';
+      $('cadre').srcdoc = o.html;
+      $('ecranOutil').classList.remove('cache');
+      document.body.style.overflow = 'hidden';
+    } catch(e){ erreurChargement(e); }
+    finally { b.disabled = false; }
+  }));
+
+  function fermerOutil(){
+    $('ecranOutil').classList.add('cache');
+    $('cadre').removeAttribute('srcdoc');
+    $('cadre').src = 'about:blank';
+    document.body.style.overflow = '';
+  }
+  $('btnRetour').addEventListener('click', fermerOutil);
+
+  // Télécharger la version hors ligne, marquée au nom du compte
+  document.querySelectorAll('[data-telecharger]').forEach(b => b.addEventListener('click', async () => {
+    b.disabled = true;
+    try {
+      const o = await chargerOutil(b.dataset.telecharger);
+      const email = auth.currentUser ? auth.currentUser.email : '';
+      const date = new Date().toLocaleDateString('fr-FR');
+      const echap = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+      const mention = `<div style="text-align:center;color:#8A94A6;font:12px system-ui,sans-serif;padding:14px">Copie remise à ${echap(email)} le ${date} · usage réservé à ce club · © 2026 Gérard GARCIA — Tous droits réservés · Reproduction et diffusion interdites sans autorisation</div>`;
+      let html = o.html.replace(/<html/i, `<!-- Copie remise à ${echap(email)} le ${date} — © 2026 Gérard GARCIA -->\n<html`);
+      html = /<\/body>/i.test(html) ? html.replace(/<\/body>/i, mention + '\n</body>') : html + mention;
+      const url = URL.createObjectURL(new Blob([html], { type:'text/html;charset=utf-8' }));
+      const a = document.createElement('a'); a.href = url; a.download = o.fichier || (b.dataset.telecharger + '.html');
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    } catch(e){ erreurChargement(e); }
+    finally { b.disabled = false; }
+  }));
+})();
+</script>
+</body>
+</html>
